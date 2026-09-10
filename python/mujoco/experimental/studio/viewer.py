@@ -15,6 +15,7 @@
 
 from absl import app as _app
 from absl import flags
+from mujoco.experimental.studio import behavior_inspector
 from mujoco.experimental.studio import launch_passive
 from mujoco.experimental.studio import messages
 from mujoco.experimental.studio import parser
@@ -51,9 +52,16 @@ def main(argv: list[str]) -> None:
   if model_path and (data := parser.parse(model_path)):
     model = data.model
 
+  inspector = behavior_inspector.BehaviorInspector()
+  if model is not None:
+    inspector.on_model(messages.ModelEvent(model=model, path=model_path or ''))
+
   with launch_passive.launch_passive(
       config,
-      viewer_handlers=[viewer_app.ViewerApp()],
+      viewer_handlers=[
+          viewer_app.ViewerApp(),
+          inspector,
+      ],
   ) as handle:
     # Send the model to the viewer, if we have a model.
     if model is not None:

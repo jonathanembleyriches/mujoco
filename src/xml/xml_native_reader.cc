@@ -599,6 +599,97 @@ std::vector<const char*> MJCF[nMJCF] = {
     {"<"},
         {"key", "*", "name", "time", "qpos", "qvel", "act", "mpos", "mquat", "ctrl"},
     {">"},
+
+    {"behavior", "*", "name", "step_skip", "every", "period"},
+    {"<"},
+        {"var", "*", "name", "default"},
+        {"if", "*", "step_skip", "every", "period"},
+        {"<"},
+            {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {"and", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {">"},
+            {"or", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {">"},
+            {"not", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {">"},
+            {"then", "?"},
+            {"<"},
+                {"set", "*", "type", "name", "field", "index", "op", "value"},
+                {"action", "*", "type", "name", "field", "index", "op", "value"},
+            {">"},
+            {"elif", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+                {"and", "*"},
+                {"<"},
+                    {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+                {">"},
+                {"or", "*"},
+                {"<"},
+                    {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+                {">"},
+                {"not", "*"},
+                {"<"},
+                    {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+                {">"},
+                {"then", "?"},
+                {"<"},
+                    {"set", "*", "type", "name", "field", "index", "op", "value"},
+                    {"action", "*", "type", "name", "field", "index", "op", "value"},
+                {">"},
+                {"set", "*", "type", "name", "field", "index", "op", "value"},
+                {"action", "*", "type", "name", "field", "index", "op", "value"},
+            {">"},
+            {"else", "?"},
+            {"<"},
+                {"set", "*", "type", "name", "field", "index", "op", "value"},
+                {"action", "*", "type", "name", "field", "index", "op", "value"},
+            {">"},
+            {"set", "*", "type", "name", "field", "index", "op", "value"},
+            {"action", "*", "type", "name", "field", "index", "op", "value"},
+        {">"},
+        {"while", "*", "max_iterations", "step_skip", "every", "period"},
+        {"<"},
+            {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {"and", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {">"},
+            {"or", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {">"},
+            {"not", "*"},
+            {"<"},
+                {"condition", "*", "type", "name", "field", "index", "op", "value", "step_skip", "every", "period"},
+            {">"},
+            {"do", "?"},
+            {"<"},
+                {"set", "*", "type", "name", "field", "index", "op", "value"},
+                {"action", "*", "type", "name", "field", "index", "op", "value"},
+            {">"},
+            {"set", "*", "type", "name", "field", "index", "op", "value"},
+            {"action", "*", "type", "name", "field", "index", "op", "value"},
+        {">"},
+        {"for", "*", "var", "from", "to", "step", "step_skip", "every", "period"},
+        {"<"},
+            {"do", "?"},
+            {"<"},
+                {"set", "*", "type", "name", "field", "index", "op", "value"},
+                {"action", "*", "type", "name", "field", "index", "op", "value"},
+            {">"},
+            {"set", "*", "type", "name", "field", "index", "op", "value"},
+            {"action", "*", "type", "name", "field", "index", "op", "value"},
+        {">"},
+        {"set", "*", "type", "name", "field", "index", "op", "value"},
+        {"action", "*", "type", "name", "field", "index", "op", "value"},
+    {">"},
 {">"}
 };
 // clang-format on
@@ -1200,6 +1291,11 @@ void mjXReader::Parse(XMLElement* root, const mjVFS* vfs) {
   for (XMLElement* section = FirstChildElement(root, "keyframe"); section;
        section = NextSiblingElement(section, "keyframe")) {
     Keyframe(section);
+  }
+
+  for (XMLElement* section = FirstChildElement(root, "behavior"); section;
+       section = NextSiblingElement(section, "behavior")) {
+    Behavior(section);
   }
 
   // set deepcopy flag to true to copy child specs during attach calls
@@ -4810,6 +4906,27 @@ void mjXReader::Keyframe(XMLElement* section) {
     // advance to next element
     elem = NextSiblingElement(elem);
   }
+}
+
+
+
+// behavior section parser
+void mjXReader::Behavior(XMLElement* section) {
+  if (mjs_activatePlugin(spec, "mujoco.behavior")) {
+    throw mjXError(section, "plugin mujoco.behavior not found");
+  }
+
+  mjsPlugin* p = mjs_addPlugin(spec);
+  mjs_setString(p->plugin_name, "mujoco.behavior");
+  string name = "behavior";
+  ReadAttrTxt(section, "name", name);
+  mjs_setString(p->name, name.c_str());
+
+  tinyxml2::XMLPrinter printer;
+  section->Accept(&printer);
+  std::map<string, string, std::less<> > config_attribs;
+  config_attribs["xml"] = printer.CStr();
+  mjs_setPluginAttributes(p, &config_attribs);
 }
 
 

@@ -1,0 +1,474 @@
+<mujoco model="behavior_testing_grounds">
+  <extension>
+    <plugin plugin="mujoco.behavior"/>
+  </extension>
+
+  <compiler angle="radian"/>
+  <option timestep="0.003" integrator="implicitfast"/>
+
+  <default>
+    <geom group="3"/>
+    <default class="visual">
+      <geom group="2" contype="0" conaffinity="0" mass="0" density="0"/>
+    </default>
+    <default class="collision">
+      <geom group="3"/>
+    </default>
+  </default>
+
+  <visual>
+    <headlight diffuse="0.75 0.75 0.75" ambient="0.35 0.35 0.35" specular="0.25 0.25 0.25"/>
+    <rgba haze="0.12 0.16 0.22 1.0"/>
+    <global azimuth="140" elevation="-22"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.25 0.35 0.5" rgb2="0.04 0.06 0.10" width="512" height="3072"/>
+    <texture name="floor_checker" type="2d" builtin="checker" width="512" height="512" rgb1="0.25 0.27 0.30" rgb2="0.18 0.20 0.22"/>
+    <material name="lab_floor" texture="floor_checker" texrepeat="12 12" reflectance="0.18" roughness="0.4"/>
+    <material name="aperture_white" rgba="0.92 0.93 0.95 1.0" reflectance="0.3" roughness="0.25"/>
+    <material name="dark_chassis" rgba="0.18 0.19 0.22 1.0" reflectance="0.1" roughness="0.5"/>
+    <material name="steel_metal" rgba="0.75 0.78 0.82 1.0" reflectance="0.4" roughness="0.2"/>
+    <material name="warning_yellow" rgba="0.95 0.75 0.10 1.0" reflectance="0.2" roughness="0.4"/>
+    <material name="glass_translucent" rgba="0.25 0.55 0.85 0.35" reflectance="0.6" roughness="0.05"/>
+  </asset>
+
+  <worldbody>
+    <!-- Studio Lights -->
+    <light pos="1.5 -1.5 3.0" dir="-0.5 0.6 -1.0" directional="true" diffuse="0.85 0.85 0.85" specular="0.3 0.3 0.3" castshadow="true"/>
+    <light pos="-2.0 1.5 2.5" dir="0.6 -0.5 -0.8" directional="true" diffuse="0.4 0.4 0.45" specular="0.1 0.1 0.1" castshadow="false"/>
+
+    <!-- Testing Facility Ground Floor & Modular Back Walls (Collision group 3) -->
+    <geom name="ground" class="collision" type="plane" size="3.5 2.5 0.1" pos="0 0 0" material="lab_floor"/>
+
+    <!-- Modular Back Walls: Door opening at x: [-2.44, -1.96] is completely open -->
+    <geom name="back_wall_far_left" class="collision" type="box" size="0.38 0.08 1.1" pos="-2.82 1.6 1.1" material="aperture_white"/>
+    <geom name="back_wall_door_header" class="collision" type="box" size="0.24 0.08 0.61" pos="-2.2 1.6 1.59" material="aperture_white"/>
+    <geom name="back_wall_bay_post" class="collision" type="box" size="0.155 0.08 1.1" pos="-1.805 1.6 1.1" material="aperture_white"/>
+    <geom name="back_wall_main" class="collision" type="box" size="2.425 0.08 1.1" pos="0.775 1.6 1.1" material="aperture_white"/>
+
+    <!-- Anti-Gravity Levitation Chamber Alcove (Recessed chamber cavity behind blast door) -->
+    <geom name="anti_grav_chamber_l" class="collision" type="box" size="0.04 0.44 0.55" pos="-2.48 1.94 0.55" material="dark_chassis"/>
+    <geom name="anti_grav_chamber_r" class="collision" type="box" size="0.04 0.44 0.55" pos="-1.92 1.94 0.55" material="dark_chassis"/>
+    <geom name="anti_grav_chamber_back" class="collision" type="box" size="0.32 0.04 0.55" pos="-2.2 2.38 0.55" material="dark_chassis"/>
+    <geom name="anti_grav_chamber_roof" class="visual" type="box" size="0.32 0.44 0.03" pos="-2.2 1.94 1.10" material="dark_chassis"/>
+    <geom class="visual" type="cylinder" size="0.14 0.008" pos="-2.2 1.95 1.08" rgba="0.05 0.9 1.0 1.0"/>
+
+    <!-- Bay Dividers (Visual group 2 to prevent any physics wedging) -->
+    <geom name="bay_div_1" class="visual" type="box" size="0.04 0.45 0.7" pos="-1.65 1.15 0.7" material="dark_chassis"/>
+    <geom name="bay_div_2" class="visual" type="box" size="0.04 0.45 0.7" pos="-0.55 1.15 0.7" material="dark_chassis"/>
+    <geom name="bay_div_3" class="visual" type="box" size="0.04 0.45 0.7" pos="0.55 1.15 0.7" material="dark_chassis"/>
+    <geom name="bay_div_4" class="visual" type="box" size="0.04 0.45 0.7" pos="1.65 1.15 0.7" material="dark_chassis"/>
+
+    <!-- ===================================================================== -->
+    <!-- EXHIBIT 1: Portal 2 Weighted Pressure Button, Blast Door, Levitator   -->
+    <!-- ===================================================================== -->
+    <!-- Button Pedestal Collar (Visual group 2 so it never collides with button cap) -->
+    <geom name="portal_button_base" class="visual" type="cylinder" size="0.26 0.02" pos="-2.2 0.3 0.02" material="dark_chassis"/>
+    <geom name="portal_button_rim" class="visual" type="cylinder" size="0.23 0.035" pos="-2.2 0.3 0.035" material="steel_metal"/>
+
+    <!-- Spring-Loaded Portal Button Cap (Collision group 3, travels -0.025m, compliant to gentle mouse clicks) -->
+    <body name="portal_button" pos="-2.2 0.3 0.07">
+      <joint name="portal_button_joint" type="slide" axis="0 0 1" limited="true" range="-0.025 0" stiffness="60" damping="2.5"/>
+      <geom name="portal_button_cap" class="collision" type="cylinder" size="0.21 0.018" mass="0.002" rgba="1.0 0.22 0.08 1.0"/>
+    </body>
+
+    <!-- Floor Indicator Conduit Nodes (Visual group 2) -->
+    <geom name="cable_node_1" class="visual" type="cylinder" size="0.035 0.003" pos="-2.2 0.60 0.003" rgba="0.8 0.12 0.08 1.0"/>
+    <geom name="cable_node_2" class="visual" type="cylinder" size="0.035 0.003" pos="-2.2 0.82 0.003" rgba="0.8 0.12 0.08 1.0"/>
+    <geom name="cable_node_3" class="visual" type="cylinder" size="0.035 0.003" pos="-2.2 1.04 0.003" rgba="0.8 0.12 0.08 1.0"/>
+    <geom name="cable_node_4" class="visual" type="cylinder" size="0.035 0.003" pos="-2.2 1.26 0.003" rgba="0.8 0.12 0.08 1.0"/>
+
+    <!-- Portal Heavy Blast Door Frame (Visual group 2 so moving door never jams against frame) -->
+    <geom name="blast_door_frame_l" class="visual" type="box" size="0.04 0.05 0.45" pos="-2.44 1.45 0.45" material="dark_chassis"/>
+    <geom name="blast_door_frame_r" class="visual" type="box" size="0.04 0.05 0.45" pos="-1.96 1.45 0.45" material="dark_chassis"/>
+    <geom name="blast_door_frame_top" class="visual" type="box" size="0.28 0.05 0.06" pos="-2.2 1.45 0.94" material="dark_chassis"/>
+    <geom name="door_beacon_1" class="visual" type="sphere" size="0.03" pos="-2.2 1.45 1.02" rgba="1.0 0.1 0.1 1.0"/>
+
+    <!-- Sliding Blast Door (Collision group 3 panel, Visual group 2 stripe) -->
+    <body name="blast_door" pos="-2.2 1.45 0.44">
+      <joint name="blast_door_joint" type="slide" axis="0 0 1" limited="true" range="0 0.8" damping="15.0"/>
+      <geom name="blast_door_panel" class="collision" type="box" size="0.20 0.025 0.42" mass="1.5" material="aperture_white"/>
+      <geom name="blast_door_stripe" class="visual" type="box" size="0.03 0.028 0.38" rgba="0.15 0.65 0.95 1.0"/>
+    </body>
+
+    <!-- Aperture Weighted Storage Cube (Freebody, single clean collision box + visual decorations) -->
+    <body name="storage_cube" pos="-2.2 -0.45 0.16">
+      <freejoint name="cube_joint"/>
+      <geom name="cube_core" class="collision" type="box" size="0.11 0.11 0.11" mass="3.5" friction="0.8 0.02 0.005" material="dark_chassis"/>
+      <!-- Visual corner guards (mass 0, density 0) -->
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="0.082 0.082 0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="-0.082 0.082 0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="0.082 -0.082 0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="-0.082 -0.082 0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="0.082 0.082 -0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="-0.082 0.082 -0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="0.082 -0.082 -0.082" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.032 0.032 0.032" pos="-0.082 -0.082 -0.082" material="steel_metal"/>
+      <!-- Visual Aperture Emblems on Faces -->
+      <geom class="visual" type="cylinder" size="0.05 0.003" pos="0 0.112 0" zaxis="0 1 0" rgba="1.0 0.45 0.65 1.0"/>
+      <geom class="visual" type="cylinder" size="0.05 0.003" pos="0 -0.112 0" zaxis="0 1 0" rgba="1.0 0.45 0.65 1.0"/>
+      <geom class="visual" type="cylinder" size="0.05 0.003" pos="0.112 0 0" zaxis="1 0 0" rgba="1.0 0.45 0.65 1.0"/>
+      <geom class="visual" type="cylinder" size="0.05 0.003" pos="-0.112 0 0" zaxis="1 0 0" rgba="1.0 0.45 0.65 1.0"/>
+    </body>
+
+    <!-- Anti-Gravity Levitator Emitter Pad (Beyond blast door, activated by button) -->
+    <geom name="anti_grav_pad" class="visual" type="cylinder" size="0.18 0.015" pos="-2.2 1.95 0.015" material="dark_chassis"/>
+    <geom name="anti_grav_ring" class="visual" type="cylinder" size="0.15 0.018" pos="-2.2 1.95 0.018" rgba="0.9 0.2 0.1 1.0"/>
+
+    <!-- Floating Test Orb (Freebody levitated by continuous body force in tractor beam) -->
+    <body name="test_orb" pos="-2.2 1.95 0.12">
+      <freejoint name="orb_joint"/>
+      <geom name="orb_core" class="collision" type="sphere" size="0.08" mass="1.0" friction="0.6 0.01 0.002" rgba="0.95 0.95 0.95 1.0"/>
+      <geom class="visual" type="cylinder" size="0.082 0.01" material="steel_metal"/>
+    </body>
+
+    <!-- ===================================================================== -->
+    <!-- EXHIBIT 2: Industrial Valve Wheel & Hydraulic Cargo Elevator          -->
+    <!-- ===================================================================== -->
+    <!-- Control Pedestal (Visual group 2 so rotating valve wheel never catches) -->
+    <geom name="valve_pedestal" class="visual" type="box" size="0.06 0.06 0.18" pos="-1.1 -0.2 0.18" material="dark_chassis"/>
+
+    <!-- Rotary Valve Wheel (Collision group 3 rim/handle, Visual group 2 spokes) -->
+    <body name="valve_wheel" pos="-1.1 -0.2 0.45">
+      <joint name="valve_wheel_joint" type="hinge" axis="0 1 0" limited="true" range="-1.6 1.6" damping="0.1" frictionloss="0.08"/>
+      <geom name="valve_rim" class="collision" type="cylinder" size="0.09 0.015" zaxis="0 1 0" rgba="0.85 0.22 0.15 1.0"/>
+      <geom name="valve_spoke_1" class="visual" type="cylinder" size="0.012 0.08" zaxis="1 0 0" material="steel_metal"/>
+      <geom name="valve_spoke_2" class="visual" type="cylinder" size="0.012 0.08" zaxis="0 0 1" material="steel_metal"/>
+      <geom name="valve_handle" class="collision" type="cylinder" size="0.016 0.03" pos="0.065 -0.04 0" zaxis="0 1 0" mass="0.02" material="steel_metal"/>
+    </body>
+
+    <!-- Hydraulic Cargo Elevator Framework (Visual group 2 so platform never jams) -->
+    <geom name="lift_post_1" class="visual" type="cylinder" size="0.02 0.45" pos="-1.30 0.50 0.45" material="steel_metal"/>
+    <geom name="lift_post_2" class="visual" type="cylinder" size="0.02 0.45" pos="-0.90 0.50 0.45" material="steel_metal"/>
+    <geom name="lift_post_3" class="visual" type="cylinder" size="0.02 0.45" pos="-1.30 0.90 0.45" material="steel_metal"/>
+    <geom name="lift_post_4" class="visual" type="cylinder" size="0.02 0.45" pos="-0.90 0.90 0.45" material="steel_metal"/>
+    <geom name="lift_top_cap" class="visual" type="box" size="0.24 0.24 0.03" pos="-1.1 0.7 0.92" material="dark_chassis"/>
+    <site name="elevator_beacon" type="sphere" size="0.03" pos="-1.1 0.7 0.97" rgba="1.0 0.6 0.1 1.0"/>
+
+    <!-- Upper Mezzanine Receiving Deck (Collision group 3) -->
+    <geom name="upper_mezzanine" class="collision" type="box" size="0.16 0.16 0.02" pos="-1.1 1.05 0.63" material="dark_chassis"/>
+    <geom class="visual" type="box" size="0.16 0.01 0.01" pos="-1.1 0.88 0.64" rgba="1.0 0.6 0.1 1.0"/>
+
+    <!-- Elevator Carriage Platform (Collision group 3 bed, with attached Ejector Arm) -->
+    <body name="elevator_platform" pos="-1.1 0.7 0.03">
+      <joint name="elevator_joint" type="slide" axis="0 0 1" limited="true" range="0 0.65" damping="15.0"/>
+      <geom name="platform_bed" class="collision" type="box" size="0.16 0.16 0.02" mass="1.5" material="dark_chassis"/>
+      <geom name="lift_glow_strip_1" class="visual" type="box" size="0.16 0.01 0.008" pos="0 -0.15 -0.015" rgba="1.0 0.6 0.1 1.0"/>
+      <geom name="lift_glow_strip_2" class="visual" type="box" size="0.16 0.01 0.008" pos="0 0.15 -0.015" rgba="1.0 0.6 0.1 1.0"/>
+
+      <!-- Automated Cargo Ejector Arm: extends forward when elevator reaches the top -->
+      <body name="cargo_ejector" pos="0 -0.14 0.08">
+        <joint name="ejector_joint" type="slide" axis="0 1 0" limited="true" range="0 0.18" damping="8.0"/>
+        <geom name="ejector_blade" class="collision" type="box" size="0.10 0.015 0.04" mass="0.3" material="warning_yellow"/>
+      </body>
+    </body>
+
+    <!-- Cargo Canister Passenger (Collision group 3 body, Visual group 2 rims) -->
+    <body name="cargo_canister" pos="-1.1 0.7 0.16">
+      <freejoint name="cargo_joint"/>
+      <geom name="cargo_geom" class="collision" type="cylinder" size="0.07 0.09" mass="1.2" friction="0.7 0.02 0.005" rgba="0.9 0.7 0.15 1.0"/>
+      <geom class="visual" type="cylinder" size="0.072 0.01" pos="0 0 0.08" material="dark_chassis"/>
+      <geom class="visual" type="cylinder" size="0.072 0.01" pos="0 0 -0.08" material="dark_chassis"/>
+    </body>
+
+    <!-- ===================================================================== -->
+    <!-- EXHIBIT 3: Spring Pushbutton & Motorized Vault Airlock Hatch          -->
+    <!-- ===================================================================== -->
+    <!-- Control Console (Visual group 2 so button never collides with housing) -->
+    <geom name="button_console_base" class="visual" type="box" size="0.08 0.08 0.18" pos="0.0 -0.2 0.18" material="dark_chassis"/>
+    <geom name="button_bezel" class="visual" type="cylinder" size="0.055 0.01" pos="0.0 -0.2 0.37" material="steel_metal"/>
+
+    <!-- Spring-Loaded Console Pushbutton (Collision group 3, compliant to gentle mouse clicks) -->
+    <body name="console_button" pos="0.0 -0.2 0.41">
+      <joint name="console_button_joint" type="slide" axis="0 0 1" limited="true" range="-0.02 0" stiffness="50" damping="2"/>
+      <geom name="console_button_geom" class="collision" type="cylinder" size="0.04 0.015" mass="0.0015" rgba="0.9 0.2 0.15 1.0"/>
+    </body>
+
+    <!-- Hollow Vault Portal Frame (Visual group 2, clear doorway opening, no obstruction) -->
+    <geom name="vault_frame_l" class="visual" type="box" size="0.04 0.06 0.28" pos="-0.26 1.2 0.55" material="dark_chassis"/>
+    <geom name="vault_frame_r" class="visual" type="box" size="0.04 0.06 0.28" pos="0.26 1.2 0.55" material="dark_chassis"/>
+    <geom name="vault_frame_top" class="visual" type="box" size="0.30 0.06 0.04" pos="0.0 1.2 0.81" material="dark_chassis"/>
+    <geom name="vault_frame_bottom" class="visual" type="box" size="0.30 0.06 0.04" pos="0.0 1.2 0.29" material="dark_chassis"/>
+    <geom name="vault_status_ring" class="visual" type="box" size="0.18 0.01 0.02" pos="0.0 1.135 0.81" rgba="0.9 0.15 0.15 1.0"/>
+
+    <!-- Vault Interior Chamber & Specimen (Illuminated when vault door opens) -->
+    <geom name="vault_interior_back" class="visual" type="box" size="0.26 0.02 0.26" pos="0.0 1.55 0.55" material="dark_chassis"/>
+    <geom name="vault_interior_l" class="visual" type="box" size="0.02 0.18 0.26" pos="-0.26 1.38 0.55" material="dark_chassis"/>
+    <geom name="vault_interior_r" class="visual" type="box" size="0.02 0.18 0.26" pos="0.26 1.38 0.55" material="dark_chassis"/>
+    <geom name="vault_pedestal" class="visual" type="cylinder" size="0.08 0.07" pos="0.0 1.40 0.36" material="steel_metal"/>
+    <geom name="vault_specimen" class="visual" type="box" size="0.04 0.04 0.04" pos="0.0 1.40 0.47" rgba="0.2 0.8 1.0 1.0"/>
+    <site name="vault_interior_light" type="sphere" size="0.04" pos="0.0 1.45 0.65" rgba="0.12 0.15 0.25 1.0"/>
+
+    <!-- Motorized Swinging Vault Door (Collision group 3 slab, Visual group 2 details) -->
+    <body name="vault_door" pos="0.22 1.18 0.55">
+      <joint name="vault_door_joint" type="hinge" axis="0 0 1" limited="true" range="0 1.6" damping="2.0"/>
+      <geom name="vault_door_slab" class="collision" type="cylinder" size="0.22 0.025" zaxis="0 1 0" pos="-0.22 0 0" mass="2.0" material="steel_metal"/>
+      <geom name="vault_lock_wheel" class="visual" type="cylinder" size="0.06 0.015" zaxis="0 1 0" pos="-0.22 -0.035 0" material="dark_chassis"/>
+      <geom class="visual" type="cylinder" size="0.01 0.07" zaxis="1 0 0" pos="-0.22 -0.04 0" material="warning_yellow"/>
+    </body>
+
+    <!-- ===================================================================== -->
+    <!-- EXHIBIT 4: 3-Way Selector Lever, Reactor Core & Thermal Exhaust Plume -->
+    <!-- ===================================================================== -->
+    <!-- Selector Lever Pedestal (Visual group 2) -->
+    <geom name="selector_pedestal" class="visual" type="box" size="0.07 0.07 0.20" pos="1.1 -0.2 0.20" material="dark_chassis"/>
+    <geom class="visual" type="sphere" size="0.01" pos="1.03 -0.2 0.45" rgba="0.4 0.4 0.4 1.0"/>
+    <geom class="visual" type="sphere" size="0.01" pos="1.10 -0.2 0.48" rgba="0.2 0.6 1.0 1.0"/>
+    <geom class="visual" type="sphere" size="0.01" pos="1.17 -0.2 0.45" rgba="1.0 0.2 0.1 1.0"/>
+
+    <!-- Mechanical 3-Position Lever (Collision group 3, balanced frictionloss for easy mouse switching) -->
+    <body name="selector_lever" pos="1.1 -0.2 0.44">
+      <joint name="selector_lever_joint" type="hinge" axis="0 1 0" limited="true" range="-0.75 0.75" damping="0.1" frictionloss="0.08"/>
+      <geom class="collision" type="capsule" size="0.01 0.07" pos="0 0 0.06" mass="0.02" material="steel_metal"/>
+      <geom name="selector_knob" class="collision" type="sphere" size="0.025" pos="0 0 0.14" mass="0.03" material="aperture_white"/>
+    </body>
+
+    <!-- Energy Reactor Core Tower (Collision group 3 base, Visual group 2 coils/glass/core) -->
+    <geom name="reactor_base" class="collision" type="cylinder" size="0.18 0.12" pos="1.1 0.7 0.12" material="dark_chassis"/>
+    <geom name="reactor_coil_lower" class="visual" type="cylinder" size="0.16 0.03" pos="1.1 0.7 0.27" rgba="0.2 0.8 1.0 1.0"/>
+    <geom name="reactor_glass" class="visual" type="cylinder" size="0.14 0.18" pos="1.1 0.7 0.48" material="glass_translucent"/>
+    <geom name="reactor_core_sphere" class="visual" type="sphere" size="0.09" pos="1.1 0.7 0.48" rgba="0.15 0.6 1.0 0.95"/>
+    <geom name="reactor_coil_upper" class="visual" type="cylinder" size="0.16 0.03" pos="1.1 0.7 0.69" rgba="0.2 0.8 1.0 1.0"/>
+    <geom name="reactor_chimney" class="visual" type="cylinder" size="0.08 0.06" pos="1.1 0.7 0.78" material="dark_chassis"/>
+    <site name="reactor_beacon" type="sphere" size="0.03" pos="1.1 0.7 0.86" rgba="0.2 0.7 1.0 1.0"/>
+
+    <!-- Floating Plasma Probe (Lifted by thermal convection force in OVERDRIVE) -->
+    <body name="reactor_probe" pos="1.1 0.7 0.92">
+      <freejoint name="probe_joint"/>
+      <geom name="probe_geom" class="collision" type="sphere" size="0.04" mass="0.5" rgba="0.9 0.9 0.95 1.0"/>
+      <geom class="visual" type="capsule" size="0.015 0.03" material="steel_metal"/>
+    </body>
+
+    <!-- ===================================================================== -->
+    <!-- EXHIBIT 5: Dual-Key Safety Interlock (AND logic) & Containment Shield  -->
+    <!-- ===================================================================== -->
+    <!-- Dual Key Console (Visual group 2 so key rotation never collides) -->
+    <geom name="interlock_console" class="visual" type="box" size="0.16 0.09 0.18" pos="2.2 -0.2 0.18" material="dark_chassis"/>
+    <geom class="visual" type="box" size="0.015 0.05 0.005" pos="2.1 -0.2 0.365" material="steel_metal"/>
+    <geom class="visual" type="box" size="0.015 0.05 0.005" pos="2.3 -0.2 0.365" material="steel_metal"/>
+    <geom class="visual" type="box" size="0.012 0.01 0.007" pos="2.1 -0.24 0.366" rgba="0.8 0.15 0.15 1.0"/>
+    <geom class="visual" type="box" size="0.012 0.01 0.007" pos="2.1 -0.16 0.366" rgba="0.15 0.85 0.25 1.0"/>
+    <geom class="visual" type="box" size="0.012 0.01 0.007" pos="2.3 -0.24 0.366" rgba="0.8 0.15 0.15 1.0"/>
+    <geom class="visual" type="box" size="0.012 0.01 0.007" pos="2.3 -0.16 0.366" rgba="0.15 0.85 0.25 1.0"/>
+
+    <!-- Key Switch 1 (Toggle Lever: flips forward/backward along Y-axis, axis="-1 0 0") -->
+    <body name="key_switch_1" pos="2.1 -0.2 0.38">
+      <joint name="key_switch_1_joint" type="hinge" axis="-1 0 0" limited="true" range="-0.15 0.9" damping="0.04" frictionloss="0.02"/>
+      <geom class="visual" type="cylinder" size="0.022 0.008" pos="0 0 0" material="steel_metal"/>
+      <geom name="key_blade_1" class="collision" type="cylinder" size="0.009 0.065" pos="0 0 0.065" mass="0.01" material="steel_metal"/>
+      <geom name="key_knob_1" class="collision" type="sphere" size="0.024" pos="0 0 0.14" mass="0.015" rgba="0.95 0.85 0.2 1.0"/>
+    </body>
+    <site name="key_led_1" type="sphere" size="0.015" pos="2.1 -0.27 0.39" rgba="0.9 0.1 0.1 1.0"/>
+
+    <!-- Key Switch 2 (Toggle Lever: flips forward/backward along Y-axis, axis="-1 0 0") -->
+    <body name="key_switch_2" pos="2.3 -0.2 0.38">
+      <joint name="key_switch_2_joint" type="hinge" axis="-1 0 0" limited="true" range="-0.15 0.9" damping="0.04" frictionloss="0.02"/>
+      <geom class="visual" type="cylinder" size="0.022 0.008" pos="0 0 0" material="steel_metal"/>
+      <geom name="key_blade_2" class="collision" type="cylinder" size="0.009 0.065" pos="0 0 0.065" mass="0.01" material="steel_metal"/>
+      <geom name="key_knob_2" class="collision" type="sphere" size="0.024" pos="0 0 0.14" mass="0.015" rgba="0.95 0.85 0.2 1.0"/>
+    </body>
+    <site name="key_led_2" type="sphere" size="0.015" pos="2.3 -0.27 0.39" rgba="0.9 0.1 0.1 1.0"/>
+
+    <!-- High-Security Vault & Armored Barrier (Pedestal is collision, frames visual) -->
+    <geom name="vault_pedestal_5" class="collision" type="box" size="0.22 0.20 0.15" pos="2.2 0.72 0.15" material="dark_chassis"/>
+    <geom name="vault_frame_5_l" class="visual" type="box" size="0.03 0.22 0.30" pos="1.98 0.7 0.55" material="dark_chassis"/>
+    <geom name="vault_frame_5_r" class="visual" type="box" size="0.03 0.22 0.30" pos="2.42 0.7 0.55" material="dark_chassis"/>
+    <geom name="vault_roof_5" class="visual" type="box" size="0.25 0.22 0.03" pos="2.2 0.7 0.86" material="dark_chassis"/>
+    <geom name="interlock_master_beacon" class="visual" type="sphere" size="0.03" pos="2.2 0.7 0.92" rgba="1.0 0.1 0.1 1.0"/>
+
+    <!-- Golden Artifact inside Chamber (Visual group 2) -->
+    <geom name="gold_artifact_sphere" class="visual" type="sphere" size="0.07" pos="2.2 0.72 0.42" rgba="0.4 0.35 0.15 1.0"/>
+
+    <!-- Armored Barrier Plate (Slides UP to open, no collision with pedestal) -->
+    <body name="containment_shield" pos="2.2 0.50 0.48">
+      <joint name="shield_joint" type="slide" axis="0 0 1" limited="true" range="0 0.35" damping="12.0"/>
+      <geom name="shield_plate" class="collision" type="box" size="0.18 0.015 0.16" mass="1.5" material="steel_metal"/>
+      <geom class="visual" type="box" size="0.18 0.018 0.02" pos="0 0 0.10" material="warning_yellow"/>
+    </body>
+  </worldbody>
+
+  <!-- ===================================================================== -->
+  <!-- Actuators Driving Physics-Based Movements                             -->
+  <!-- ===================================================================== -->
+  <actuator>
+    <!-- Blast Door Lifter (High kp for crisp, responsive door motion) -->
+    <position name="blast_door_motor" joint="blast_door_joint" kp="500" ctrlrange="0 0.8"/>
+
+    <!-- Hydraulic Cargo Elevator Motor -->
+    <position name="elevator_motor" joint="elevator_joint" kp="450" ctrlrange="0 0.65"/>
+
+    <!-- Automated Cargo Ejector Arm Motor -->
+    <position name="ejector_motor" joint="ejector_joint" kp="300" ctrlrange="0 0.18"/>
+
+    <!-- Vault Airlock Hatch Hinge Servo -->
+    <position name="vault_hatch_motor" joint="vault_door_joint" kp="350" ctrlrange="0 1.6"/>
+
+    <!-- Containment Shield Lifter -->
+    <position name="shield_motor" joint="shield_joint" kp="450" ctrlrange="0 0.35"/>
+  </actuator>
+
+  <!-- ===================================================================== -->
+  <!-- BEHAVIOR DECLARATIONS                                                 -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. Portal 2 Weighted Pressure Button: Opens Blast Door & Fires Levitator Beam -->
+  <behavior name="portal_pressure_button">
+    <if>
+      <!-- Triggered when cube or user depresses button cap past -0.008 m -->
+      <condition type="joint" name="portal_button_joint" field="qpos" op="le" value="-0.008"/>
+      <then>
+        <set type="geom" name="portal_button_cap" field="rgba" value="0.05 0.85 1.0 1.0"/>
+        <set type="geom" name="cable_node_1" field="rgba" value="0.05 0.85 1.0 1.0"/>
+        <set type="geom" name="cable_node_2" field="rgba" value="0.05 0.85 1.0 1.0"/>
+        <set type="geom" name="cable_node_3" field="rgba" value="0.05 0.85 1.0 1.0"/>
+        <set type="geom" name="cable_node_4" field="rgba" value="0.05 0.85 1.0 1.0"/>
+        <set type="geom" name="door_beacon_1" field="rgba" value="0.1 1.0 0.3 1.0"/>
+        <set type="actuator" name="blast_door_motor" field="ctrl" value="0.75"/>
+        <set type="geom" name="anti_grav_ring" field="rgba" value="0.05 0.95 1.0 1.0"/>
+        <set type="body" name="test_orb" field="xfrc_applied" index="2" value="12.5"/>
+      </then>
+      <else>
+        <set type="geom" name="portal_button_cap" field="rgba" value="1.0 0.22 0.08 1.0"/>
+        <set type="geom" name="cable_node_1" field="rgba" value="0.8 0.12 0.08 1.0"/>
+        <set type="geom" name="cable_node_2" field="rgba" value="0.8 0.12 0.08 1.0"/>
+        <set type="geom" name="cable_node_3" field="rgba" value="0.8 0.12 0.08 1.0"/>
+        <set type="geom" name="cable_node_4" field="rgba" value="0.8 0.12 0.08 1.0"/>
+        <set type="geom" name="door_beacon_1" field="rgba" value="1.0 0.1 0.1 1.0"/>
+        <set type="actuator" name="blast_door_motor" field="ctrl" value="0.0"/>
+        <set type="geom" name="anti_grav_ring" field="rgba" value="0.9 0.2 0.1 1.0"/>
+        <set type="body" name="test_orb" field="xfrc_applied" index="2" value="0.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 2. Rotary Valve Wheel Controlling Hydraulic Cargo Elevator -->
+  <behavior name="valve_hydraulic_elevator">
+    <if>
+      <!-- Triggered when valve is rotated clockwise past 0.45 rad -->
+      <condition type="joint" name="valve_wheel_joint" field="qpos" op="gt" value="0.45"/>
+      <then>
+        <set type="actuator" name="elevator_motor" field="ctrl" value="0.60"/>
+        <set type="geom" name="lift_glow_strip_1" field="rgba" value="0.15 1.0 0.35 1.0"/>
+        <set type="geom" name="lift_glow_strip_2" field="rgba" value="0.15 1.0 0.35 1.0"/>
+        <set type="site" name="elevator_beacon" field="rgba" value="0.15 1.0 0.35 1.0"/>
+      </then>
+      <else>
+        <set type="actuator" name="elevator_motor" field="ctrl" value="0.0"/>
+        <set type="geom" name="lift_glow_strip_1" field="rgba" value="1.0 0.6 0.1 1.0"/>
+        <set type="geom" name="lift_glow_strip_2" field="rgba" value="1.0 0.6 0.1 1.0"/>
+        <set type="site" name="elevator_beacon" field="rgba" value="1.0 0.6 0.1 1.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 3. Automated Cargo Ejector Arm: shoves canister onto mezzanine when elevator is at top -->
+  <behavior name="automated_cargo_ejector">
+    <if>
+      <condition type="joint" name="elevator_joint" field="qpos" op="gt" value="0.52"/>
+      <then>
+        <set type="actuator" name="ejector_motor" field="ctrl" value="0.16"/>
+      </then>
+      <else>
+        <set type="actuator" name="ejector_motor" field="ctrl" value="0.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 4. Console Pushbutton Driving Vault Airlock & Cavity Light -->
+  <behavior name="pushbutton_vault_airlock">
+    <if>
+      <!-- Triggered when button is pressed downward past -0.008 m -->
+      <condition type="joint" name="console_button_joint" field="qpos" op="le" value="-0.008"/>
+      <then>
+        <set type="geom" name="console_button_geom" field="rgba" value="0.1 0.95 1.0 1.0"/>
+        <set type="actuator" name="vault_hatch_motor" field="ctrl" value="1.55"/>
+        <set type="geom" name="vault_status_ring" field="rgba" value="0.1 1.0 0.3 1.0"/>
+        <set type="site" name="vault_interior_light" field="rgba" value="1.0 0.95 0.65 1.0"/>
+      </then>
+      <else>
+        <set type="geom" name="console_button_geom" field="rgba" value="0.9 0.2 0.15 1.0"/>
+        <set type="actuator" name="vault_hatch_motor" field="ctrl" value="0.0"/>
+        <set type="geom" name="vault_status_ring" field="rgba" value="0.9 0.15 0.15 1.0"/>
+        <set type="site" name="vault_interior_light" field="rgba" value="0.12 0.15 0.25 1.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 5. 3-Way Selector Lever: Reactor Core Dynamics & Thermal Plume (OFF / NOMINAL / OVERDRIVE) -->
+  <behavior name="reactor_3state_selector">
+    <if>
+      <condition type="joint" name="selector_lever_joint" field="qpos" op="lt" value="-0.25"/>
+      <then>
+        <set type="geom" name="reactor_core_sphere" field="rgba" value="0.12 0.14 0.16 0.6"/>
+        <set type="geom" name="reactor_coil_lower" field="rgba" value="0.2 0.22 0.25 1.0"/>
+        <set type="geom" name="reactor_coil_upper" field="rgba" value="0.2 0.22 0.25 1.0"/>
+        <set type="site" name="reactor_beacon" field="rgba" value="0.1 0.1 0.1 1.0"/>
+        <set type="body" name="reactor_probe" field="xfrc_applied" index="2" value="0.0"/>
+      </then>
+      <elif>
+        <condition type="joint" name="selector_lever_joint" field="qpos" op="in_range" value="-0.25 0.25"/>
+        <then>
+          <set type="geom" name="reactor_core_sphere" field="rgba" value="0.15 0.6 1.0 0.95"/>
+          <set type="geom" name="reactor_coil_lower" field="rgba" value="0.2 0.8 1.0 1.0"/>
+          <set type="geom" name="reactor_coil_upper" field="rgba" value="0.2 0.8 1.0 1.0"/>
+          <set type="site" name="reactor_beacon" field="rgba" value="0.2 0.7 1.0 1.0"/>
+          <set type="body" name="reactor_probe" field="xfrc_applied" index="2" value="0.0"/>
+        </then>
+      </elif>
+      <else>
+        <set type="geom" name="reactor_core_sphere" field="rgba" value="1.0 0.35 0.05 1.0"/>
+        <set type="geom" name="reactor_coil_lower" field="rgba" value="1.0 0.1 0.1 1.0"/>
+        <set type="geom" name="reactor_coil_upper" field="rgba" value="1.0 0.1 0.1 1.0"/>
+        <set type="site" name="reactor_beacon" field="rgba" value="1.0 0.05 0.05 1.0"/>
+        <set type="body" name="reactor_probe" field="xfrc_applied" index="2" value="12.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 6. Key Switch 1 Indicator -->
+  <behavior name="key_1_feedback">
+    <if>
+      <condition type="joint" name="key_switch_1_joint" field="qpos" op="gt" value="0.35"/>
+      <then>
+        <set type="site" name="key_led_1" field="rgba" value="0.1 1.0 0.3 1.0"/>
+      </then>
+      <else>
+        <set type="site" name="key_led_1" field="rgba" value="0.9 0.1 0.1 1.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 7. Key Switch 2 Indicator -->
+  <behavior name="key_2_feedback">
+    <if>
+      <condition type="joint" name="key_switch_2_joint" field="qpos" op="gt" value="0.35"/>
+      <then>
+        <set type="site" name="key_led_2" field="rgba" value="0.1 1.0 0.3 1.0"/>
+      </then>
+      <else>
+        <set type="site" name="key_led_2" field="rgba" value="0.9 0.1 0.1 1.0"/>
+      </else>
+    </if>
+  </behavior>
+
+  <!-- 8. Dual-Key Two-Man Rule Safety Interlock (Logical AND) -->
+  <behavior name="two_man_interlock">
+    <if>
+      <and>
+        <condition type="joint" name="key_switch_1_joint" field="qpos" op="gt" value="0.35"/>
+        <condition type="joint" name="key_switch_2_joint" field="qpos" op="gt" value="0.35"/>
+      </and>
+      <then>
+        <set type="actuator" name="shield_motor" field="ctrl" value="0.35"/>
+        <set type="geom" name="interlock_master_beacon" field="rgba" value="0.1 1.0 0.3 1.0"/>
+        <set type="geom" name="gold_artifact_sphere" field="rgba" value="1.0 0.85 0.15 1.0"/>
+      </then>
+      <else>
+        <set type="actuator" name="shield_motor" field="ctrl" value="0.0"/>
+        <set type="geom" name="interlock_master_beacon" field="rgba" value="1.0 0.1 0.1 1.0"/>
+        <set type="geom" name="gold_artifact_sphere" field="rgba" value="0.4 0.35 0.15 1.0"/>
+      </else>
+    </if>
+  </behavior>
+</mujoco>

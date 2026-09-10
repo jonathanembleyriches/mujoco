@@ -226,12 +226,36 @@ void ModelRenderables::Update(const mjData* data) {
     const float3 pos = ReadFloat3(data->geom_xpos, i);
     const mat3f mat = ReadMat3(data->geom_xmat, i);
     mjrf_setRenderableTransform(geoms_[i].get(), pos.v, mat.asArray());
+
+    const float* rgba = model->geom_rgba + (4 * i);
+    mjrfMaterial material;
+    mjrf_getRenderableMaterial(geoms_[i].get(), &material);
+    if (material.color[0] != rgba[0] || material.color[1] != rgba[1] ||
+        material.color[2] != rgba[2] || material.color[3] != rgba[3]) {
+      material.color[0] = rgba[0];
+      material.color[1] = rgba[1];
+      material.color[2] = rgba[2];
+      material.color[3] = rgba[3];
+      mjrf_setRenderableMaterial(geoms_[i].get(), &material);
+    }
   }
 
   for (int i = 0; i < model->nsite; ++i) {
     const float3 pos = ReadFloat3(data->site_xpos, i);
     const mat3f mat = ReadMat3(data->site_xmat, i);
     mjrf_setRenderableTransform(sites_[i].get(), pos.v, mat.asArray());
+
+    const float* rgba = model->site_rgba + (4 * i);
+    mjrfMaterial material;
+    mjrf_getRenderableMaterial(sites_[i].get(), &material);
+    if (material.color[0] != rgba[0] || material.color[1] != rgba[1] ||
+        material.color[2] != rgba[2] || material.color[3] != rgba[3]) {
+      material.color[0] = rgba[0];
+      material.color[1] = rgba[1];
+      material.color[2] = rgba[2];
+      material.color[3] = rgba[3];
+      mjrf_setRenderableMaterial(sites_[i].get(), &material);
+    }
   }
 
   if (vopts_.flags[mjVIS_FLEXSKIN]) {

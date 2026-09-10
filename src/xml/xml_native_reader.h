@@ -65,6 +65,7 @@ class mjXReader : public mjXBase {
   void Actuator(tinyxml2::XMLElement* section);                        // actuator section
   void Sensor(tinyxml2::XMLElement* section);                          // sensor section
   void Keyframe(tinyxml2::XMLElement* section);                        // keyframe section
+  void Behavior(tinyxml2::XMLElement* section);                        // behavior section
 
   // single element parsers, used in defaults and main body
   void OneFlex(tinyxml2::XMLElement* elem, mjsFlex* pflex);
@@ -102,7 +103,7 @@ class mjXReader : public mjXBase {
 };
 
 // MJCF schema
-#define nMJCF 249
+#define nMJCF 339
 extern std::vector<const char*> MJCF[nMJCF];
 
 #endif  // MUJOCO_SRC_XML_XML_NATIVE_READER_H_
